@@ -1,14 +1,17 @@
 """Streamlit frontend for AI News Search.
 
-Talks only to the already-deployed live API over HTTP — no backend/app
-logic lives here.
+Talks only to the API over HTTP — no backend/app logic lives here. Uses the
+deployed live API unless NEWS_API_BASE points somewhere else (e.g. a local API).
 """
+import os
+
 import requests
 import streamlit as st
 
 from streamlit_helpers import esc, safe_url, snippet
 
-API_BASE = "https://ai-news-api-104487450523.us-central1.run.app"
+DEFAULT_API_BASE = "https://ai-news-api-104487450523.us-central1.run.app"
+API_BASE = (os.getenv("NEWS_API_BASE") or DEFAULT_API_BASE).rstrip("/")
 # Source labels written by the scrapers (see app/scrapers/); "all" means no filter.
 SOURCE_OPTIONS = ["all", "hackernews", "openai_news", "deepmind_blog", "arxiv"]
 SEARCH_TIMEOUT = 30  # embedding + vector search takes a moment
@@ -297,9 +300,15 @@ def fetch_search_results(query: str, limit: int = 5, source: str = "all"):
 
 
 def fetch_news_count():
-    resp = requests.get(f"{API_BASE}/news/", timeout=NEWS_TIMEOUT)
+    resp = requests.get(f"{API_BASE}/news/count", timeout=NEWS_TIMEOUT)
+    if resp.status_code in (404, 422):
+        # API without /news/count yet ("count" hits /news/{item_id} -> 422):
+        # fall back to the page-limited /news list.
+        resp = requests.get(f"{API_BASE}/news/", timeout=NEWS_TIMEOUT)
+        resp.raise_for_status()
+        return len(resp.json())
     resp.raise_for_status()
-    return len(resp.json())
+    return resp.json()["total"]
 
 
 def fetch_ask_answer(question: str, limit: int = 5):

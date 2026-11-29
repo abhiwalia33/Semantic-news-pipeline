@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
-from app.database.repository import get_all_news_items, get_news_item
-from app.schemas.news import NewsItem
+from app.database.repository import count_news_items, get_all_news_items, get_news_item
+from app.schemas.news import NewsCount, NewsItem
 
 router = APIRouter(prefix="/news", tags=["news"])
 
@@ -13,6 +13,13 @@ router = APIRouter(prefix="/news", tags=["news"])
 def list_news(db: Session = Depends(get_db)):
     rows = get_all_news_items(db)
     return [NewsItem.model_validate(row) for row in rows]
+
+
+# Must be declared before /{item_id}, or "count" would be parsed as an item id.
+@router.get("/count", response_model=NewsCount)
+def count_news(db: Session = Depends(get_db)):
+    """Number of indexed (searchable) news items, unaffected by the /news page limit."""
+    return NewsCount(total=count_news_items(db))
 
 
 @router.get("/{item_id}", response_model=NewsItem)

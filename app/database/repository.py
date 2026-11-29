@@ -1,5 +1,6 @@
 # Database queries
 from app.database.models import NewsChunkModel, NewsItemModel
+from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -45,6 +46,11 @@ def get_all_news_items(db: Session, limit: int = 50) -> list[NewsItemModel]:
         .limit(limit)
         .all()
     )
+
+
+def count_news_items(db: Session) -> int:
+    """Return how many news items are searchable: distinct items with at least one chunk."""
+    return db.query(func.count(NewsChunkModel.news_item_id.distinct())).scalar() or 0
 
 
 def get_news_item(db: Session, item_id: int) -> NewsItemModel | None:

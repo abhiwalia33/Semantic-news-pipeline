@@ -87,6 +87,8 @@ uv run uvicorn app.main:app --reload --port 8001
 
 Then visit `http://localhost:8001/docs`.
 
+The Streamlit frontend uses the deployed API by default; to point it at the local API, set `NEWS_API_BASE` (bash: `NEWS_API_BASE=http://localhost:8001 uv run --with streamlit streamlit run streamlit_app.py`; PowerShell: `$env:NEWS_API_BASE="http://localhost:8001"` first).
+
 ## Tech stack
 
 Python · FastAPI · SQLAlchemy · PostgreSQL + pgvector · OpenAI API (structured output, embeddings) · Docker · Google Cloud Run · Google Secret Manager · Google Cloud Scheduler · Supabase
