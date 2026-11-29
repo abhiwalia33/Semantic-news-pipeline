@@ -1,0 +1,75 @@
+[
+  {
+    "id": "bugs_reports_filed",
+    "category": "answerable",
+    "question": "How many reports did the researcher file with Google's bug bounty program?",
+    "answer_type": "number",
+    "expected_answer": "95",
+    "expected_title": "Just a Few Bugs",
+    "source_id": "50625953"
+  },
+  {
+    "id": "sumitomo_roi_company",
+    "category": "answerable",
+    "question": "Which company reported a 524% average ROI from ChatGPT Enterprise?",
+    "answer_type": "text",
+    "expected_answer": "Sumitomo Life",
+    "expected_title": "How Sumitomo Life's leaders helped teams adopt ChatGPT Enterprise",
+    "source_id": "https://openai.com/business/customer-stories/sumitomo-life"
+  },
+  {
+    "id": "deepmind_govtech_build",
+    "category": "answerable",
+    "question": "What did Google DeepMind build together with Singapore's GovTech?",
+    "answer_type": "text",
+    "expected_answer": "a privacy-preserving, on-device scam detection model",
+    "accepted_answers": ["scam detection model", "scam detection"],
+    "expected_title": "Google DeepMind and Singapore Government collaborate to build fine-tuned AI model for scam detection",
+    "source_id": "https://deepmind.google/blog/on-device-ai-scam-detection-mddi/"
+  },
+  {
+    "id": "cograft_gains",
+    "category": "answerable",
+    "question": "What does CO-GRAFT find governs the gains in RL-trained search agents?",
+    "answer_type": "text",
+    "expected_answer": "pre-RL answer validity, search retention, model scale and fixed task-level search budgets (query generation never exceeds 15% of the gain)",
+    "accepted_answers": ["answer validity"],
+    "expected_title": "CO-GRAFT: Attributing Reinforcement Learning Gains in Search Agents via Role-Level Policy Grafting",
+    "source_id": "2611.31185"
+  },
+  {
+    "id": "argon_soda_cans_robot",
+    "category": "answerable",
+    "question": "Which robot did Gemini 4 Argon use to learn to throw away soda cans?",
+    "answer_type": "text",
+    "expected_answer": "Boston Dynamics Spot",
+    "accepted_answers": ["Spot"],
+    "expected_title": "Gemini 4 Argon for Robotics",
+    "source_id": "https://deepmind.google/blog/gemini-4-argon-for-robotics/"
+  },
+  {
+    "id": "bugs_total_received",
+    "category": "answerable",
+    "question": "How much money in total did the researcher receive from Google's bug bounty?",
+    "answer_type": "number",
+    "expected_answer": "$250 (not $500, which was promised, and not $70,000, which went to someone else)",
+    "expected_title": "Just a Few Bugs",
+    "source_id": "50625953"
+  },
+  {
+    "id": "bitcoin_price",
+    "category": "unanswerable",
+    "question": "What is the current Bitcoin price?"
+  },
+  {
+    "id": "bundesliga_latest",
+    "category": "unanswerable",
+    "question": "Who won the latest Bundesliga match?"
+  },
+  {
+    "id": "lora_finetune",
+    "category": "near_miss",
+    "question": "How do I fine-tune an LLM with LoRA?",
+    "closest_wrong_article": "any LLM fine-tuning mention (GovTech Gemma model, OpenAI distillation post)"
+  }
+]

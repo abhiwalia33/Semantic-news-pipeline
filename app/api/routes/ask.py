@@ -9,6 +9,19 @@ from app.schemas.news import AnswerCitation, AskRequest, AskResponse
 
 router = APIRouter(prefix="/ask", tags=["ask"])
 
+# Minimum similarity (negated max-inner-product distance) for a chunk to count as evidence.
+SIMILARITY_THRESHOLD = 0.3
+
+
+def filter_by_similarity(results, threshold: float = SIMILARITY_THRESHOLD):
+    """Keep (chunk, news_item, distance) rows whose similarity is at least threshold."""
+
+    return [
+        (chunk, news_item, distance)
+        for chunk, news_item, distance in results
+        if -distance >= threshold
+    ]
+
 
 @router.post("/", response_model=AskResponse)
 def ask_news(request: AskRequest, db: Session = Depends(get_db)):
@@ -16,12 +29,7 @@ def ask_news(request: AskRequest, db: Session = Depends(get_db)):
 
     query_embedding = create_embedding(request.question)
     all_results = search_similar_chunks(db, query_embedding, limit=request.limit)
-    SIMILARITY_THRESHOLD = 0.3
-    results = [
-        (chunk, news_item, distance)
-        for chunk, news_item, distance in all_results
-        if -distance >= SIMILARITY_THRESHOLD
-    ]
+    results = filter_by_similarity(all_results)
 
     if not results:
         return AskResponse(
