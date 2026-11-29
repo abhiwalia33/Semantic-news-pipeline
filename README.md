@@ -1,5 +1,7 @@
 # AI News Search
 
+[![CI](https://github.com/abhiwalia33/Semantic-news-pipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abhiwalia33/Semantic-news-pipeline/actions/workflows/ci.yml)
+
 An end-to-end AI engineering pipeline: live web scraping in, an LLM-enriched and embedded database out, semantic search served over a REST API — built to practice the full path from raw scraped data to a production-deployed, cloud-hosted system.
 
 🔗 Live demo: https://semantic-news-pipeline-a2zq3amtbjpt4t8vf7m5ub.streamlit.app/  
@@ -70,7 +72,7 @@ uv run python -m evaluation.run_evaluation --base-url http://localhost:8001
 
 - Four sources: `hackernews`, `openai_news`, `deepmind_blog` (RSS) and `arxiv` (cs.AI / cs.CL / cs.LG). Adding an RSS feed means adding it to `DEFAULT_FEEDS` in `app/scrapers/rss.py` and to `SOURCE_OPTIONS` in `streamlit_app.py`; there is no Anthropic or YouTube source.
 - No rate limiting or authentication on `/search` or `/ask` — each call costs a real OpenAI request (an embedding for `/search`; an embedding plus an LLM generation for `/ask`), so both public endpoints currently have no abuse protection.
-- No CI — the scorer unit tests and the 12-case evaluation suite (`evaluation/`) exist and pass, but nothing runs them automatically on push; they're currently run by hand.
+- The unit tests run on every push to `main` and on pull requests via GitHub Actions, but the 12-case evaluation (`evaluation/run_evaluation.py`) is run manually, because it needs a running API and an OpenAI key.
 
 ## Run it locally
 
