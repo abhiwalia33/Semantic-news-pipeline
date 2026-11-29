@@ -61,12 +61,33 @@ class RepositorySourceFilterTests(unittest.TestCase):
 
 
 class SearchRouteTests(unittest.TestCase):
-    def fake_rows(self):
+    def fake_rows(self, *similarities):
         chunk = SimpleNamespace(content="chunk text")
-        item = SimpleNamespace(
-            id=1, source="arxiv", title="A paper", url="https://arxiv.org/abs/2611.31240"
-        )
-        return [(chunk, item, -0.8)]
+        rows = []
+        for i, similarity in enumerate(similarities or (0.8,), start=1):
+            item = SimpleNamespace(
+                id=i, source="arxiv", title=f"Paper {i}", url="https://arxiv.org/abs/2611.31240"
+            )
+            rows.append((chunk, item, -similarity))  # distance is negated similarity
+        return rows
+
+    def run_search(self, rows):
+        with mock.patch.object(search, "create_embedding", return_value=EMBEDDING), \
+                mock.patch.object(search, "search_similar_chunks", return_value=rows):
+            return search.search_news(q="agents", limit=5, source=None, db="db")
+
+    def test_search_cutoff_is_its_own_constant(self):
+        from app.api.routes import ask
+
+        self.assertEqual(search.SEARCH_SIMILARITY_THRESHOLD, 0.35)
+        self.assertEqual(ask.SIMILARITY_THRESHOLD, 0.3)
+
+    def test_drops_results_below_cutoff_and_keeps_boundary(self):
+        results = self.run_search(self.fake_rows(0.8, 0.35, 0.34, 0.31))
+        self.assertEqual([r.similarity for r in results], [0.8, 0.35])
+
+    def test_returns_empty_list_when_nothing_passes(self):
+        self.assertEqual(self.run_search(self.fake_rows(0.34, 0.2)), [])
 
     def test_passes_source_and_returns_label(self):
         with mock.patch.object(search, "create_embedding", return_value=EMBEDDING), \

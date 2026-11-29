@@ -404,7 +404,7 @@ with tab_search:
                 st.error("Something went wrong while searching. Please try again.")
             else:
                 if not results:
-                    st.info("No results found. Try a different query.")
+                    st.info("No relevant articles found")
                 else:
                     st.markdown(
                         f'<div class="section-label">{len(results)} result'
