@@ -1,10 +1,24 @@
-"""HTML-safety helpers for streamlit_app.py (kept separate so they can be unit tested).
+"""Helpers for streamlit_app.py (kept separate so they can be unit tested).
 
-Every value that comes from the API/database must go through one of these before
-being placed into markup rendered with unsafe_allow_html=True.
+HTML safety: every value that comes from the API/database must go through esc,
+snippet or safe_url before being placed into markup rendered with
+unsafe_allow_html=True.
 """
 import html
 from urllib.parse import urlparse
+
+WAKING_UP_MESSAGE = "The demo database may be waking up - please try again in a minute"
+
+
+def http_error_message(status) -> str:
+    """User-facing message for an HTTP error status (an int, or None if unknown).
+
+    A 5xx usually means the free-tier database is paused or still resuming.
+    """
+    if isinstance(status, int) and status >= 500:
+        return WAKING_UP_MESSAGE
+    shown = status if status is not None else "unknown"
+    return f"The API returned an error (status {shown}). Please try again shortly."
 
 
 def esc(value) -> str:

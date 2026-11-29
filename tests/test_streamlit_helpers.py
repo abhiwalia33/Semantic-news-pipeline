@@ -1,6 +1,24 @@
 import unittest
 
-from streamlit_helpers import esc, safe_url, snippet
+from streamlit_helpers import WAKING_UP_MESSAGE, esc, http_error_message, safe_url, snippet
+
+
+class HttpErrorMessageTests(unittest.TestCase):
+    def test_server_errors_show_waking_up_message(self):
+        for status in (500, 502, 503, 504):
+            self.assertEqual(http_error_message(status), WAKING_UP_MESSAGE)
+
+    def test_client_errors_keep_status_message(self):
+        self.assertEqual(
+            http_error_message(422),
+            "The API returned an error (status 422). Please try again shortly.",
+        )
+
+    def test_unknown_status_keeps_status_message(self):
+        self.assertEqual(
+            http_error_message(None),
+            "The API returned an error (status unknown). Please try again shortly.",
+        )
 
 
 class EscTests(unittest.TestCase):

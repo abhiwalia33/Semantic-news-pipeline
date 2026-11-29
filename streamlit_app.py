@@ -8,7 +8,7 @@ import os
 import requests
 import streamlit as st
 
-from streamlit_helpers import esc, safe_url, snippet
+from streamlit_helpers import WAKING_UP_MESSAGE, esc, http_error_message, safe_url, snippet
 
 DEFAULT_API_BASE = "https://ai-news-api-104487450523.us-central1.run.app"
 API_BASE = (os.getenv("NEWS_API_BASE") or DEFAULT_API_BASE).rstrip("/")
@@ -405,10 +405,10 @@ with tab_search:
             except requests.exceptions.Timeout:
                 st.error("The search took too long to respond. Please try again.")
             except requests.exceptions.ConnectionError:
-                st.error("Couldn't reach the AI News API. Please check your connection and try again.")
+                st.error(WAKING_UP_MESSAGE)
             except requests.exceptions.HTTPError as e:
-                status = e.response.status_code if e.response is not None else "unknown"
-                st.error(f"The API returned an error (status {status}). Please try again shortly.")
+                status = e.response.status_code if e.response is not None else None
+                st.error(http_error_message(status))
             except requests.exceptions.RequestException:
                 st.error("Something went wrong while searching. Please try again.")
             else:
@@ -459,10 +459,10 @@ with tab_ask:
             except requests.exceptions.Timeout:
                 st.error("The answer took too long to generate. Please try again.")
             except requests.exceptions.ConnectionError:
-                st.error("Couldn't reach the AI News API. Please check your connection and try again.")
+                st.error(WAKING_UP_MESSAGE)
             except requests.exceptions.HTTPError as e:
-                status = e.response.status_code if e.response is not None else "unknown"
-                st.error(f"The API returned an error (status {status}). Please try again shortly.")
+                status = e.response.status_code if e.response is not None else None
+                st.error(http_error_message(status))
             except requests.exceptions.RequestException:
                 st.error("Something went wrong while asking. Please try again.")
             else:
