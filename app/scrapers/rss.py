@@ -49,7 +49,10 @@ def fetch_article_text(url: str) -> str | None:
             url, timeout=REQUEST_TIMEOUT, headers={"User-Agent": USER_AGENT}
         )
         response.raise_for_status()
-        return trafilatura.extract(response.text)
+        # Pass raw bytes so trafilatura detects the charset itself. response.text
+        # falls back to ISO-8859-1 when a text/html response has no charset in its
+        # Content-Type, which turns UTF-8 "We’re" into mojibake ("Weâ\x80\x99re").
+        return trafilatura.extract(response.content)
     except Exception as exc:
         logger.warning("Article fetch failed for %s: %s", url, exc)
         return None

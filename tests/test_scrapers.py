@@ -90,6 +90,23 @@ class FetchArticleTextTests(unittest.TestCase):
             self.assertIsNone(fetch_article_text("https://example.com/a"))
         self.assertEqual(get.call_args.kwargs["timeout"], rss.REQUEST_TIMEOUT)
 
+    def test_utf8_page_without_charset_header_keeps_curly_apostrophe(self):
+        sentence = "We’re building models that help robots learn new skills faster. "
+        page = f"<html><body><article><p>{sentence * 10}</p></article></body></html>"
+        response = requests.models.Response()
+        response.status_code = 200
+        response._content = page.encode("utf-8")
+        # No charset: requests would decode .text as ISO-8859-1.
+        response.headers["Content-Type"] = "text/html"
+        response.encoding = requests.utils.get_encoding_from_headers(response.headers)
+        self.assertEqual(response.encoding, "ISO-8859-1")  # the trap this test guards
+
+        with mock.patch("app.scrapers.rss.requests.get", return_value=response):
+            text = fetch_article_text("https://example.com/a")
+
+        self.assertIn("We’re building models", text)
+        self.assertNotIn("â", text)  # "â", the first char of the mojibake
+
 
 class RSSScraperTests(unittest.TestCase):
     def test_scrape_fetches_feed_and_parses(self):
