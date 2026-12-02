@@ -1,5 +1,6 @@
 # Database queries
 from app.database.models import NewsChunkModel, NewsItemModel
+from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -47,6 +48,11 @@ def get_all_news_items(db: Session, limit: int = 50) -> list[NewsItemModel]:
     )
 
 
+def count_news_items(db: Session) -> int:
+    """Return how many news items are searchable: distinct items with at least one chunk."""
+    return db.query(func.count(NewsChunkModel.news_item_id.distinct())).scalar() or 0
+
+
 def get_news_item(db: Session, item_id: int) -> NewsItemModel | None:
     """Return a single news item by id, or None if it doesn't exist."""
     return db.get(NewsItemModel, item_id)
@@ -72,17 +78,23 @@ def get_unindexed_news_items(db: Session) -> list[NewsItemModel]:
     )
 
 
-def search_similar_chunks(db: Session, query_embedding: list[float], limit: int = 5):
-    """Find the most similar chunks to a query embedding, joined with their parent article."""
+def search_similar_chunks(
+    db: Session, query_embedding: list[float], limit: int = 5, source: str | None = None
+):
+    """Find the most similar chunks to a query embedding, joined with their parent article.
+
+    If `source` is given, only chunks from articles with that source are returned.
+    """
     distance = NewsChunkModel.embedding.max_inner_product(query_embedding)
 
-    return (
-        db.query(NewsChunkModel, NewsItemModel, distance.label("distance"))
-        .join(NewsItemModel, NewsChunkModel.news_item_id == NewsItemModel.id)
-        .order_by(distance)
-        .limit(limit)
-        .all()
+    query = db.query(NewsChunkModel, NewsItemModel, distance.label("distance")).join(
+        NewsItemModel, NewsChunkModel.news_item_id == NewsItemModel.id
     )
+    if source:
+        # Bound parameter, not string-built SQL
+        query = query.filter(NewsItemModel.source == source)
+
+    return query.order_by(distance).limit(limit).all()
 
 
 def insert_news_chunks(db: Session, news_item_id: int, chunks: list[dict]) -> None:

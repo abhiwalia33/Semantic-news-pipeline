@@ -25,6 +25,12 @@ class NewsItem(BaseModel):
     tags: list[str] = []
 
 
+class NewsCount(BaseModel):
+    """Number of indexed (searchable) news items: those with at least one chunk."""
+
+    total: int
+
+
 class ArticleEnrichment(BaseModel):
     """Structured LLM output produced from an article's title and content."""
 
@@ -36,6 +42,7 @@ class SearchResult(BaseModel):
     """A single search result: a matching chunk with its parent article info."""
 
     news_item_id: int
+    source: str
     title: str
     url: HttpUrl
     chunk_content: str
