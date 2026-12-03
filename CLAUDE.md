@@ -73,7 +73,6 @@ ai-news-api/
 │
 ├── Dockerfile                   # Package our Python app for deployment
 ├── docker-compose.yml           # Run app + PostgreSQL locally
-├── render.yaml                  # Tell Render what cloud services to create
 ├── .env.example                 # Show which secrets/settings are required
 ├── pyproject.toml               # Python dependencies and project config
 └── README.md                    # Explain how to run/use the project
