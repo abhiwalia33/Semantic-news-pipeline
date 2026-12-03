@@ -14,6 +14,8 @@ DEFAULT_API_BASE = "https://ai-news-api-104487450523.us-central1.run.app"
 API_BASE = (os.getenv("NEWS_API_BASE") or DEFAULT_API_BASE).rstrip("/")
 # Source labels written by the scrapers (see app/scrapers/); "all" means no filter.
 SOURCE_OPTIONS = ["all", "hackernews", "openai_news", "deepmind_blog", "arxiv"]
+# Example queries shown under the search bar (at most 3 are displayed).
+EXAMPLE_QUERIES = ["Gemini model release"]
 SEARCH_TIMEOUT = 30  # embedding + vector search takes a moment
 ASK_TIMEOUT = 45  # retrieval + LLM answer generation takes longer than plain search
 NEWS_TIMEOUT = 15
@@ -381,8 +383,9 @@ with tab_search:
     with col1:
         query = st.text_input(
             "Search",
-            placeholder="Search AI news… e.g. \"AI safety\", \"microcode\"",
+            placeholder="Search AI news… e.g. \"AI safety\", \"open-source models\"",
             label_visibility="collapsed",
+            key="search_query",
         )
     with col_source:
         source = st.selectbox(
@@ -394,6 +397,23 @@ with tab_search:
         )
     with col2:
         search_clicked = st.button("Search", use_container_width=True, key="search_button")
+
+    # Clicking an example fills the search box; the non-empty query then runs the
+    # search below. on_click runs before the widgets are redrawn, so this is allowed.
+    def use_example(example: str) -> None:
+        st.session_state["search_query"] = example
+
+    examples = EXAMPLE_QUERIES[:3]
+    if examples:
+        example_cols = st.columns(len(examples) + 1)
+        example_cols[0].caption("Try:")
+        for i, (col, example) in enumerate(zip(example_cols[1:], examples)):
+            col.button(
+                example,
+                key=f"example_query_{i}",
+                on_click=use_example,
+                args=(example,),
+            )
 
     if search_clicked or query:
         if not query.strip():

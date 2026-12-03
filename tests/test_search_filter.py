@@ -96,7 +96,10 @@ class SearchRouteTests(unittest.TestCase):
                 ) as fake_search:
             results = search.search_news(q="agents", limit=3, source="arxiv", db="db")
 
-        fake_search.assert_called_once_with("db", EMBEDDING, limit=3, source="arxiv")
+        # Over-fetches chunks so duplicates can be collapsed and still fill `limit`.
+        fake_search.assert_called_once_with(
+            "db", EMBEDDING, limit=3 * search.OVERFETCH_FACTOR, source="arxiv"
+        )
         self.assertEqual(results[0].source, "arxiv")
         self.assertAlmostEqual(results[0].similarity, 0.8)
 
@@ -106,6 +109,55 @@ class SearchRouteTests(unittest.TestCase):
             search.search_news(q="agents", limit=5, source=None, db="db")
 
         self.assertIsNone(fake_search.call_args.kwargs["source"])
+
+
+def row(item_id, similarity, content=None):
+    """A (chunk, news_item, distance) row; distance is negated similarity."""
+    chunk = SimpleNamespace(content=content or f"chunk of {item_id} at {similarity}")
+    item = SimpleNamespace(
+        id=item_id, source="arxiv", title=f"Paper {item_id}", url="https://arxiv.org/abs/1"
+    )
+    return (chunk, item, -similarity)
+
+
+class OneResultPerArticleTests(unittest.TestCase):
+    def run_search(self, rows, limit=5):
+        with mock.patch.object(search, "create_embedding", return_value=EMBEDDING),                 mock.patch.object(search, "search_similar_chunks", return_value=rows):
+            return search.search_news(q="agents", limit=limit, source=None, db="db")
+
+    def test_duplicates_collapse_to_best_chunk(self):
+        rows = [row(1, 0.9, "best of 1"), row(1, 0.8), row(2, 0.7), row(1, 0.6)]
+        results = self.run_search(rows)
+        self.assertEqual([r.news_item_id for r in results], [1, 2])
+        self.assertEqual(results[0].chunk_content, "best of 1")
+        self.assertAlmostEqual(results[0].similarity, 0.9)
+
+    def test_order_is_preserved(self):
+        rows = [row(3, 0.9), row(1, 0.85), row(3, 0.8), row(2, 0.7), row(1, 0.6)]
+        self.assertEqual([r.news_item_id for r in self.run_search(rows)], [3, 1, 2])
+
+    def test_limit_counts_distinct_articles(self):
+        rows = [row(1, 0.9), row(1, 0.89), row(2, 0.88), row(2, 0.87), row(3, 0.86), row(4, 0.85)]
+        results = self.run_search(rows, limit=3)
+        self.assertEqual([r.news_item_id for r in results], [1, 2, 3])
+
+    def test_cutoff_applies_before_dedupe(self):
+        # Article 2's only chunk is below the 0.35 cutoff, so it never appears,
+        # and article 1's below-cutoff chunk doesn't matter either.
+        rows = [row(1, 0.5), row(1, 0.2), row(2, 0.34)]
+        self.assertEqual([r.news_item_id for r in self.run_search(rows)], [1])
+
+    def test_limit_is_capped(self):
+        import inspect
+
+        default = inspect.signature(search.search_news).parameters["limit"].default
+        bounds = {type(m).__name__: m for m in default.metadata}
+        self.assertEqual(bounds["Ge"].ge, 1)
+        self.assertEqual(bounds["Le"].le, search.SEARCH_LIMIT_MAX)
+        self.assertEqual(search.SEARCH_LIMIT_MAX, 20)
+
+    def test_helper_on_empty_input(self):
+        self.assertEqual(search.best_chunk_per_article([], 5), [])
 
 
 if __name__ == "__main__":
